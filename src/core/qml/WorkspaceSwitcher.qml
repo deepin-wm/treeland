@@ -41,6 +41,7 @@ Item {
                         Wallpaper {
                             workspace: workspaceDelegate.workspace
                             output: animationDelegate.output.outputItem.output
+                            anchors.fill: parent
                         }
 
                         WorkspaceProxy {
