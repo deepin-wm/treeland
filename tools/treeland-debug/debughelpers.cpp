@@ -220,17 +220,18 @@ PolkitPrompt polkitPromptMode(bool forceTui, bool forceGui, bool hasTty,
         return PolkitPrompt::Graphical;
     if (forceTui)
         return hasTty ? PolkitPrompt::Terminal : PolkitPrompt::NoTerminal;
+    // Remote without a terminal (`ssh` without -t): the desktop agent's prompt
+    // would open on a screen the caller cannot see, whatever the session type
+    // says.  This has to be decided before the graphical check below.
+    if (remoteSession && !hasTty)
+        return PolkitPrompt::NoTerminal;
     // A graphical session has an agent of its own, even when the command came
     // from a terminal window inside it.
     if (sessionType == QLatin1String("wayland") || sessionType == QLatin1String("x11"))
         return PolkitPrompt::Graphical;
     // A tty session (VT login, serial console) or an ssh session asks for the
     // password on its own terminal.
-    if (hasTty)
-        return PolkitPrompt::Terminal;
-    // Remote without a terminal (`ssh` without -t): the desktop agent's prompt
-    // would open on a screen the caller cannot see.
-    return remoteSession ? PolkitPrompt::NoTerminal : PolkitPrompt::Graphical;
+    return hasTty ? PolkitPrompt::Terminal : PolkitPrompt::Graphical;
 }
 
 QStringList debugCommandNames()

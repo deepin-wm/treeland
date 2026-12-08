@@ -159,10 +159,14 @@ session would then steal the prompt from the screen the user is looking at. So
 the second fact is the logind session type, which `pam_systemd` exports as
 `$XDG_SESSION_TYPE`: a `wayland` or `x11` session uses the desktop agent, while
 a `tty` session (VT login, serial console) and an ssh session prompt on their
-own terminal. In that case `treeland-debug` registers `pkttyagent` for its own
+own terminal. A remote caller never uses the desktop agent when it has no
+terminal, whatever `$XDG_SESSION_TYPE` was forwarded to say. In that case
+`treeland-debug` registers `pkttyagent` for its
 process before running `pkexec`, and polkit prefers an agent bound to the exact
 subject over the desktop agent registered for the whole session, so the prompt
-really does appear in the caller's terminal. `--tui` and `--gui` force either
+really does appear in the caller's terminal; the registration is confirmed by
+the `--notify-fd` EOF, and a registration that is not confirmed within three
+seconds fails with the `--gui` hint instead of letting `pkexec` race ahead. `--tui` and `--gui` force either
 side and are mutually exclusive. A prompt that cannot be shown does not fall
 back silently: `--tui` without a controlling terminal, and an ssh session
 without one (`ssh` without `-t`) that would otherwise reach a desktop agent

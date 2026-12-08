@@ -657,14 +657,22 @@ int escalateThroughPkexec(const QString &pkexec, const QStringList &selfArgs,
                       QString::number(::getpid()) });
         // Waiting for that EOF keeps pkexec from racing ahead and handing the
         // challenge to a desktop agent already registered for the session.
-        QEventLoop registered;
-        QTimer::singleShot(3000, &registered, &QEventLoop::quit);
-        QObject::connect(&agent, &QProcess::readChannelFinished, &registered,
-                         &QEventLoop::quit);
-        registered.exec();
+        // pkttyagent closes the fd only after polkitd accepted it, so a timeout
+        // must fail here instead of pretending the agent is ready.
+        bool registered = false;
+        QEventLoop wait;
+        QTimer::singleShot(3000, &wait, &QEventLoop::quit);
+        QObject::connect(&agent, &QProcess::readChannelFinished, &wait, [&wait, &registered] {
+            registered = true;
+            wait.quit();
+        });
+        wait.exec();
         if (agent.state() == QProcess::NotRunning)
             return fail(QStringLiteral("the terminal polkit prompt is unavailable here; "
                                        "use --gui"));
+        if (!registered)
+            return fail(QStringLiteral("the terminal polkit prompt could not register in "
+                                       "time; use --gui"));
     }
 
     QStringList pkArgs;

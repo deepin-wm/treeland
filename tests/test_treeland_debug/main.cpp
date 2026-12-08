@@ -510,10 +510,11 @@ void TreelandDebugTest::testPolkitPromptMode()
     QVERIFY(polkitPromptMode(false, false, true, tty, true) == PolkitPrompt::Terminal);
     QVERIFY(polkitPromptMode(false, false, true, QString(), false) == PolkitPrompt::Terminal);
     // No terminal at all: a remote caller gets told to use `ssh -t`, a local one
-    // keeps the desktop agent.
+    // keeps the desktop agent -- even when a forwarded session type claims the
+    // session is graphical.
     QVERIFY(polkitPromptMode(false, false, false, tty, true) == PolkitPrompt::NoTerminal);
+    QVERIFY(polkitPromptMode(false, false, false, wayland, true) == PolkitPrompt::NoTerminal);
     QVERIFY(polkitPromptMode(false, false, false, tty, false) == PolkitPrompt::Graphical);
-    QVERIFY(polkitPromptMode(false, false, false, wayland, true) == PolkitPrompt::Graphical);
 }
 
 // ---------------------------------------------------------------------------

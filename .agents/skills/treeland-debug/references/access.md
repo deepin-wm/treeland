@@ -61,7 +61,7 @@ polkit 策略保证开箱即用：源文件 `misc/polkit/org.deepin.dde.treeland
 
 ### 认证弹在哪里：`--tui` / `--gui`
 
-判定只用两个信号，跟“命令从哪来”无关（不看 `$SSH_*`：tmux、`su -`、VT 登录它都盖不到）：
+判定基于会话本身的两个信号，而不是“命令从哪来”（用 `$SSH_*` 猜 ssh 盖不到 tmux、`su -`、VT 登录）：
 
 1. 能不能打开 `/dev/tty` —— pkttyagent 实际要用的就是它。stdin 被重定向（`< /dev/null`、管道）
    不代表没有终端，所以不用 `isatty(stdin)`。
@@ -69,8 +69,13 @@ polkit 策略保证开箱即用：源文件 `misc/polkit/org.deepin.dde.treeland
    `tty`（VT 登录、串口）或未设置 → 终端。ssh 会话的 logind 类型本来就是 `tty`，所以
    ssh 和 VT 登录自动归为一类。
 
+远程会话（`$SSH_CONNECTION`/`$SSH_TTY`）只用于“没有终端”时的那条报错：远程调用者看不到
+本机屏幕，所以没有控制终端时直接报错，不会因为 `$XDG_SESSION_TYPE` 被转发成 `wayland`/`x11`
+而退回桌面 agent。
+
 `--tui` 强制走终端，`--gui` 强制走桌面 agent，两者互斥。走终端时客户端在跑 `pkexec` 之前先
-为自身 pid 注册 `pkttyagent`（读 `--notify-fd` 的 EOF 确认注册成功）；polkit 优先选注册在
+为自身 pid 注册 `pkttyagent`（读 `--notify-fd` 的 EOF 确认注册成功，3 秒内没确认就报错提示
+`--gui`，不带着“可能还没注册”的状态继续跑）；polkit 优先选注册在
 “精确 subject”上的 agent，所以桌面会话级 agent 不会抢走这次认证。
 
 不可见就不会静默降级：`--tui` 但没有控制终端时报错提示 `--gui`；ssh 没带 `-t`（没有终端，
